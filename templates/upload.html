@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Upload / Fetch RFP - BidSense{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <style>
+    .upload-hint { font-size: 0.875em; color: #6c757d; }
+    .card { box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); }
+  </style>
+
+  <h2 class="mb-4">📤 Upload or Fetch RFP</h2>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="row g-4">
+    <!-- File Upload Card -->
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Upload a File</h5>
+          <form method="POST" enctype="multipart/form-data" action="{{ url_for('upload_rfp') }}">
+            <div class="mb-3">
+              <label for="fileUpload" class="form-label fw-semibold">Select RFP File</label>
+              <input
+                type="file"
+                name="file"
+                id="fileUpload"
+                class="form-control"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.gif"
+                required
+                aria-describedby="fileHint">
+              <div id="fileHint" class="form-text upload-hint">
+                Supported: PDF, DOC/DOCX, XLS/XLSX, CSV, TXT, PNG/JPG/JPEG/GIF. Max total upload 64&nbsp;MB. Large docs (PDF/DOC) ≤ ~32&nbsp;MB; images ≤ ~5&nbsp;MB recommended.
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">📁 Upload &amp; Parse</button>
+          </form>
+          <p class="card-text mt-3 upload-hint">
+            BidSense extracts key fields (title, due date, contacts, etc.). In Training Mode you’ll review and correct; in Live Mode it auto-creates the opportunity.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- URL Fetch Card -->
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Fetch from URL</h5>
+          <form method="POST" action="{{ url_for('upload_rfp_url') }}">
+            <div class="mb-3">
+              <label for="urlInput" class="form-label fw-semibold">RFP / Attachment URL</label>
+              <input
+                type="url"
+                name="url"
+                id="urlInput"
+                class="form-control"
+                placeholder="https://example.gov/solicitation/ITB-2025-001.pdf"
+                required
+                pattern="https?://.+"
+                aria-describedby="urlHint">
+              <div id="urlHint" class="form-text upload-hint">
+                Publicly accessible link to a PDF/DOC/etc. (max ~32&nbsp;MB for documents).
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="noteInput" class="form-label">Note (optional)</label>
+              <input
+                type="text"
+                name="note"
+                id="noteInput"
+                class="form-control"
+                placeholder="e.g., Main RFP PDF, Floorplan Addendum #2"
+                aria-label="Optional note for the attachment">
+            </div>
+            <button type="submit" class="btn btn-primary">🔗 Fetch, Parse &amp; Attach</button>
+          </form>
+          <p class="card-text mt-3 upload-hint">
+            BidSense downloads the file, parses it, and creates the opportunity with the attachment. In Training Mode you may review corrections before saving.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 text-center">
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">← Back to Opportunities</a>
+  </div>
+</div>
+{% endblock %}

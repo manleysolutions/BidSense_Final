@@ -1,0 +1,90 @@
+[2025-10-06 09:32:39] Starting full RFP fetch cycle...
+[2025-10-06 09:32:39] ⚠️ Error running seed_mb_das.py: Traceback (most recent call last):
+  File "C:\Users\smanl\BidSense_Final\seed_mb_das.py", line 96, in <module>
+    insert_and_score()
+    ~~~~~~~~~~~~~~~~^^
+  File "C:\Users\smanl\BidSense_Final\seed_mb_das.py", line 27, in insert_and_score
+    cur.execute("""
+    ~~~~~~~~~~~^^^^
+        INSERT OR REPLACE INTO opportunities (
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<13 lines>...
+        opportunity["category"], opportunity["category_weight"]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ))
+    ^^
+sqlite3.OperationalError: table opportunities has no column named naics
+
+[2025-10-06 09:32:39] ❌ Missing: seed_mb_pots.py
+[2025-10-06 09:32:40] ⚠️ Error running seed_master_all.py: Traceback (most recent call last):
+  File "C:\Users\smanl\BidSense_Final\seed_master_all.py", line 80, in <module>
+    insert_from_csv()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\smanl\BidSense_Final\seed_master_all.py", line 68, in insert_from_csv
+    print(f"\u2705 Inserted: {row['title']} ({row['agency']})")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\smanl\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2705' in position 0: character maps to <undefined>
+
+[2025-10-06 09:32:40] Fetch cycle complete.
+
+[2025-10-06 09:34:16] Starting full RFP fetch cycle...
+[2025-10-06 09:34:17] ⚠️ Error running seed_mb_das.py: Traceback (most recent call last):
+  File "C:\Users\smanl\BidSense_Final\seed_mb_das.py", line 96, in <module>
+    insert_and_score()
+    ~~~~~~~~~~~~~~~~^^
+  File "C:\Users\smanl\BidSense_Final\seed_mb_das.py", line 27, in insert_and_score
+    cur.execute("""
+    ~~~~~~~~~~~^^^^
+        INSERT OR REPLACE INTO opportunities (
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<13 lines>...
+        opportunity["category"], opportunity["category_weight"]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ))
+    ^^
+sqlite3.OperationalError: table opportunities has no column named keywords
+
+[2025-10-06 09:34:17] ⚠️ Error running seed_mb_pots.py: Traceback (most recent call last):
+  File "C:\Users\smanl\BidSense_Final\seed_mb_pots.py", line 1, in <module>
+    print("\U0001f7e2 POTS fetch placeholder: nothing to fetch yet.")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\smanl\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\U0001f7e2' in position 0: character maps to <undefined>
+
+[2025-10-06 09:34:17] ⚠️ Error running seed_master_all.py: Traceback (most recent call last):
+  File "C:\Users\smanl\BidSense_Final\seed_master_all.py", line 84, in <module>
+    insert_from_csv()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\smanl\BidSense_Final\seed_master_all.py", line 71, in insert_from_csv
+    cur.execute("INSERT INTO scores (opp_id, score) VALUES (?, ?)", (cur.lastrowid, int(row["bid_score"])))
+                                                                                    ~~~^^^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'procurement@tampagov.net'
+
+[2025-10-06 09:34:17] Fetch cycle complete.
+
+[2025-10-06 12:39:20] Starting full RFP fetch cycle...
+[2025-10-06 12:39:20] ⚠️ Error running seed_mb_das.py: Traceback (most recent call last):
+  File "C:\Users\smanl\BidSense_Final\seed_mb_das.py", line 96, in <module>
+    insert_and_score()
+    ~~~~~~~~~~~~~~~~^^
+  File "C:\Users\smanl\BidSense_Final\seed_mb_das.py", line 27, in insert_and_score
+    cur.execute("""
+    ~~~~~~~~~~~^^^^
+        INSERT OR REPLACE INTO opportunities (
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<13 lines>...
+        opportunity["category"], opportunity["category_weight"]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ))
+    ^^
+sqlite3.OperationalError: table opportunities has no column named est_value
+
+[2025-10-06 12:39:20] ✅ Success: seed_mb_pots.py
+[2025-10-06 12:39:20] ✅ Success: seed_master_all.py
+[2025-10-06 12:39:20] Fetch cycle complete.
+

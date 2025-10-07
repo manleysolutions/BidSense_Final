@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Review & Correct Parsed RFP - BidSense{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <style>
+    .field-hint { font-size: 0.875em; color: #6c757d; }
+    .attachment-preview { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: .375rem; padding: 1rem; margin-bottom: 1.5rem; }
+  </style>
+
+  <h2 class="mb-4">Review & Correct Parsed RFP</h2>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Pending Attachment Preview (optional) -->
+  {% if pending_attachment %}
+    <div class="attachment-preview">
+      <h6 class="mb-2">Pending Attachment:</h6>
+      <p class="mb-1"><strong>{{ pending_attachment.original or pending_attachment.name }}</strong>
+        {% if pending_attachment.size %}
+          ({{ (pending_attachment.size / 1024 / 1024)|round(1) }} MB)
+        {% endif %}
+      </p>
+      {% if pending_attachment.source_url %}
+        <p class="mb-0 text-muted">From URL:
+          <a href="{{ pending_attachment.source_url }}" target="_blank" rel="noopener">
+            {{ pending_attachment.source_url }}
+          </a>
+        </p>
+      {% endif %}
+      <small class="text-muted d-block mt-1">This file will be attached to the opportunity after you save.</small>
+    </div>
+  {% endif %}
+
+  <!-- Correction Form -->
+  <form method="POST" action="{{ url_for('review_rfp') }}" class="bg-white p-4 rounded shadow-sm" style="max-width: 1000px;">
+    {# Pretty labels, input types, placeholders, and hints #}
+    {% set field_map = {
+      'title': {'label':'Title','type':'text','placeholder':'e.g., DAS Upgrade for County Courthouse','hint':'Solicitation title'},
+      'agency': {'label':'Agency','type':'text','placeholder':'e.g., City of Example','hint':'Issuing agency or department'},
+      'source': {'label':'Source','type':'text','placeholder':'Manual Upload','hint':'Where the RFP came from'},
+      'issue_date': {'label':'Issue Date','type':'date','placeholder':'YYYY-MM-DD','hint':'YYYY-MM-DD'},
+      'due_date': {'label':'Due Date','type':'date','placeholder':'YYYY-MM-DD','hint':'Submission deadline (YYYY-MM-DD)'},
+      'url': {'label':'URL','type':'url','placeholder':'https://example.gov/rfp.pdf','hint':'Link to the RFP'},
+      'category': {'label':'Category','type':'text','placeholder':'DAS / In-Building Cellular','hint':'Override if auto-detected incorrectly'},
+      'budget': {'label':'Budget (USD)','type':'number','step':'0.01','placeholder':'250000','hint':'Estimated value in USD'},
+      'contacts': {'label':'Contacts','type':'text','placeholder':'poc@example.gov | (555) 123-4567','hint':'Separate multiple with |'},
+      'submission_method': {'label':'Submission Method','type':'text','placeholder':'Portal / Email / Sealed Bid','hint':'How to submit'},
+      'qna_deadline': {'label':'Q&A Deadline','type':'date','placeholder':'YYYY-MM-DD','hint':'Last day for questions'},
+      'prebid': {'label':'Pre-Bid Meeting','type':'text','placeholder':'Optional virtual session','hint':'Date/time/location if provided'},
+      'prebid_required': {'label':'Pre-Bid Required?','type':'text','placeholder':'Mandatory / Optional / N/A','hint':'Requirement status'},
+      'set_aside': {'label':'Set-Aside','type':'text','placeholder':'8(a) / WOSB / SB','hint':'If applicable'},
+      'bonding': {'label':'Bonding','type':'text','placeholder':'Required / Not Mentioned','hint':'As stated'},
+      'insurance': {'label':'Insurance','type':'text','placeholder':'Required / Not Mentioned','hint':'As stated'},
+      'scope_summary': {'label':'Scope Summary','type':'textarea','rows':4,'placeholder':'Brief overview of the scope','hint':'80–600 chars recommended'},
+      'tech_requirements': {'label':'Technical Requirements','type':'textarea','rows':3,'placeholder':'DAS, Neutral Host, E911','hint':'Comma-separated'},
+      'external_id': {'label':'External ID','type':'text','placeholder':'RFP-2025-001','hint':'Solicitation number'}
+    } %}
+
+    <div class="row g-3">
+      {% for key, value in data.items() %}
+        {% set cfg = field_map.get(key, {'label': key.replace('_',' ').title(), 'type':'text', 'placeholder':'', 'hint':''}) %}
+        <div class="col-md-6">
+          <label for="{{ key }}_review" class="form-label fw-semibold">{{ cfg.label }}</label>
+
+          {% if cfg.type == 'textarea' %}
+            <textarea
+              name="{{ key }}"
+              id="{{ key }}_review"
+              class="form-control"
+              rows="{{ cfg.rows or 3 }}"
+              placeholder="{{ cfg.placeholder }}"
+              aria-describedby="{{ key }}_hint"
+              {% if key in ['title'] %}required{% endif %}
+            >{{ (value if value is not none else '') }}</textarea>
+
+          {% else %}
+            <input
+              type="{{ cfg.type }}"
+              name="{{ key }}"
+              id="{{ key }}_review"
+              class="form-control"
+              value="{{ (value if value and value != 'N/A' else '') }}"
+              placeholder="{{ cfg.placeholder }}"
+              aria-describedby="{{ key }}_hint"
+              {% if cfg.step %}step="{{ cfg.step }}"{% endif %}
+              {% if key in ['title','due_date'] %}required{% endif %}
+            >
+          {% endif %}
+
+          {% if cfg.hint %}
+            <div id="{{ key }}_hint" class="form-text field-hint">{{ cfg.hint }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary">💾 Save Corrections & Ingest</button>
+      <a href="{{ url_for('index') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

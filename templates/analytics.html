@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Analytics Dashboard - BidSense{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chart-container { height: 300px; position: relative; }
+  .empty-state { padding: 2rem; text-align: center; color: #6c757d; }
+  .score-high { color: green; font-weight: bold; }
+  .score-medium { color: orange; font-weight: bold; }
+  .score-low { color: red; font-weight: bold; }
+  .insights-list li { margin-bottom: 0.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-2">📊 Analytics Dashboard</h2>
+  <p class="text-muted mb-4">Insights from bid decisions and opportunity outcomes.</p>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Summary Card -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title mb-3">Opportunity Summary</h5>
+      <div class="row text-center">
+        <div class="col-6 col-md-3 mb-3">
+          <div class="h4 mb-0">{{ status_counts.get('Open', 0) }}</div>
+          <div class="text-muted small">Open</div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+          <div class="h4 mb-0">{{ status_counts.get('Submitted', 0) }}</div>
+          <div class="text-muted small">Submitted</div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+          <div class="h4 mb-0">{{ status_counts.get('Lost', 0) }}</div>
+          <div class="text-muted small">Lost</div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+          <div class="h4 mb-0">{{ status_counts.get('No-Go', 0) }}</div>
+          <div class="text-muted small">No-Go</div>
+        </div>
+      </div>
+      <hr>
+      <p class="mb-0">
+        <strong>Average Score:</strong>
+        <span class="{% if avg_score > 80 %}score-high{% elif avg_score > 60 %}score-medium{% else %}score-low{% endif %} fs-5 ms-2">
+          {{ avg_score }}
+        </span>
+      </p>
+      <small class="text-muted">Based on {{ status_counts.values()|sum }} total opportunities.</small>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="row g-4 mb-4">
+    <!-- Status Pie -->
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Status Distribution</h5>
+          {% if status_counts and status_counts.values()|sum > 0 %}
+            <div class="chart-container">
+              <canvas id="statusPie" aria-label="Pie chart of opportunity statuses"></canvas>
+            </div>
+          {% else %}
+            <div class="empty-state">No opportunities yet. Add some to see distribution.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Lost Reasons -->
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Lost Reasons</h5>
+          {% if lost_labels %}
+            <div class="chart-container">
+              <canvas id="lostChart" aria-label="Bar chart of reasons for lost opportunities"></canvas>
+            </div>
+          {% else %}
+            <div class="empty-state">No Lost opportunities recorded yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- No-Go Reasons -->
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">No-Go Reasons</h5>
+          {% if nogo_labels %}
+            <div class="chart-container">
+              <canvas id="nogoChart" aria-label="Bar chart of reasons for no-go decisions"></canvas>
+            </div>
+          {% else %}
+            <div class="empty-state">No No-Go decisions recorded yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Insights -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Quick Insights</h5>
+      <ul class="list-unstyled insights-list">
+        {% if status_counts.values()|sum > 0 and status_counts.get('Submitted', 0) > 0 %}
+          <li><strong>Submission Rate:</strong> {{ (status_counts.get('Submitted', 0) / status_counts.values()|sum * 100)|round(1) }}% of opportunities</li>
+        {% endif %}
+
+        {# Top Lost Reason (safe fallback if lost_values missing) #}
+        {% if lost_labels is defined and lost_labels and lost_values is defined and lost_values %}
+          {% set _l = namespace(maxv=0, label='') %}
+          {% for i in range(lost_values|length) %}
+            {% if lost_values[i] >= _l.maxv %}
+              {% set _l.maxv = lost_values[i] %}
+              {% set _l.label = lost_labels[i] %}
+            {% endif %}
+          {% endfor %}
+          {% if _l.maxv > 0 %}
+            <li><strong>Top Lost Reason:</strong> {{ _l.label }} ({{ (_l.maxv / (status_counts.get('Lost', 1)) * 100)|round(0) }}%)</li>
+          {% endif %}
+        {% endif %}
+
+        {# Top No-Go Reason (safe fallback if nogo_values missing) #}
+        {% if nogo_labels is defined and nogo_labels and nogo_values is defined and nogo_values %}
+          {% set _n = namespace(maxv=0, label='') %}
+          {% for i in range(nogo_values|length) %}
+            {% if nogo_values[i] >= _n.maxv %}
+              {% set _n.maxv = nogo_values[i] %}
+              {% set _n.label = nogo_labels[i] %}
+            {% endif %}
+          {% endfor %}
+          {% if _n.maxv > 0 %}
+            <li><strong>Top No-Go Reason:</strong> {{ _n.label }} ({{ (_n.maxv / (status_counts.get('No-Go', 1)) * 100)|round(0) }}%)</li>
+          {% endif %}
+        {% endif %}
+
+        <li><strong>Focus Tip:</strong> Prioritize opportunities with scores ≥ {{ (avg_score + 10)|round }} to boost win rate.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- AI Placeholder & Back -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">AI Insights (Coming Soon)</h5>
+      <p class="text-muted mb-2">Bid Buddy will analyze patterns and suggest bid strategies.</p>
+      <button class="btn btn-info" disabled title="Coming soon">🤖 Generate Insights</button>
+      <a href="#" class="btn btn-outline-secondary ms-2" onclick="alert('Export stub: hook this to /export/analytics'); return false;">📊 Export CSV</a>
+    </div>
+  </div>
+
+  <div class="text-center">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary" aria-label="Back to opportunities">← Back to Opportunities</a>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  // ---------- Status Pie ----------
+  {% if status_counts and status_counts.values()|sum > 0 %}
+    const statusCtx = document.getElementById('statusPie').getContext('2d');
+    {% if status_pie is defined and status_pie %}
+      const statusPieConfig = {{ status_pie | tojson | safe }};
+    {% else %}
+      const statusLabels = {{ status_counts.keys()|list | tojson }};
+      const statusData = {{ status_counts.values()|list | tojson }};
+      const statusPieConfig = {
+        type: 'pie',
+        data: { labels: statusLabels, datasets: [{ data: statusData }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      };
+    {% endif %}
+    new Chart(statusCtx, statusPieConfig);
+  {% endif %}
+
+  // ---------- Lost Chart ----------
+  {% if lost_labels %}
+    const lostCtx = document.getElementById('lostChart').getContext('2d');
+    {% if lost_chart is defined and lost_chart %}
+      const lostConfig = {{ lost_chart | tojson | safe }};
+    {% elif lost_values is defined and lost_values %}
+      const lostConfig = {
+        type: 'bar',
+        data: { labels: {{ lost_labels | tojson }}, datasets: [{ label: 'Lost', data: {{ lost_values | tojson }} }] },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      };
+    {% endif %}
+    {% if lost_chart or (lost_values is defined and lost_values) %}
+      new Chart(lostCtx, lostConfig);
+    {% endif %}
+  {% endif %}
+
+  // ---------- No-Go Chart ----------
+  {% if nogo_labels %}
+    const nogoCtx = document.getElementById('nogoChart').getContext('2d');
+    {% if nogo_chart is defined and nogo_chart %}
+      const nogoConfig = {{ nogo_chart | tojson | safe }};
+    {% elif nogo_values is defined and nogo_values %}
+      const nogoConfig = {
+        type: 'bar',
+        data: { labels: {{ nogo_labels | tojson }}, datasets: [{ label: 'No-Go', data: {{ nogo_values | tojson }} }] },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      };
+    {% endif %}
+    {% if nogo_chart or (nogo_values is defined and nogo_values) %}
+      new Chart(nogoCtx, nogoConfig);
+    {% endif %}
+  {% endif %}
+</script>
+{% endblock %}

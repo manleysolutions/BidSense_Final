@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ o.title }} - Opportunity Detail - BidSense</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <style>
+    .score-high { color: green; font-weight: bold; }
+    .score-medium { color: orange; font-weight: bold; }
+    .score-low { color: red; font-weight: bold; }
+  </style>
+</head>
+<body>
+  {% extends "base.html" %}
+  {% block content %}
+  <div class="container py-4">
+    <h2 class="mb-4">{{ o.title }}</h2>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Back Link -->
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary mb-3" aria-label="Back to opportunities">Back to Opportunities</a>
+
+    <!-- Opportunity Details -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Details</h5>
+        <div class="row">
+          <div class="col-md-6">
+            <p><strong>Agency:</strong> {{ o.agency }}</p>
+            <p><strong>Due Date:</strong> {{ o.due_date or "N/A" }}</p>
+            <p><strong>Status:</strong> {{ o.status }}</p>
+            <p><strong>Score:</strong>
+              {% if o.score %}
+                <span class="{% if o.score > 80 %}score-high{% elif o.score > 60 %}score-medium{% else %}score-low{% endif %}">
+                  {{ o.score }}
+                </span>
+              {% else %}
+                -
+              {% endif %}
+            </p>
+            <p><strong>Category:</strong> {{ o.category or "N/A" }}</p>
+            <p><strong>External ID:</strong> {{ o.external_id or "N/A" }}</p>
+            <p><strong>Source:</strong> {{ o.source or "N/A" }}</p>
+            <p><strong>Issue Date:</strong> {{ o.issue_date or "N/A" }}</p>
+          </div>
+          <div class="col-md-6">
+            <p><strong>Contacts:</strong> {{ o.contacts or "N/A" }}</p>
+            <p><strong>Submission Method:</strong> {{ o.submission_method or "N/A" }}</p>
+            <p><strong>Q&A Deadline:</strong> {{ o.qna_deadline or "N/A" }}</p>
+            <p><strong>Pre-Bid:</strong> {{ o.prebid or "N/A" }}</p>
+            <p><strong>Pre-Bid Required:</strong> {{ o.prebid_required or "N/A" }}</p>
+            <p><strong>Set-Aside:</strong> {{ o.set_aside or "N/A" }}</p>
+            <p><strong>Bonding:</strong> {{ o.bonding or "N/A" }}</p>
+            <p><strong>Insurance:</strong> {{ o.insurance or "N/A" }}</p>
+          </div>
+        </div>
+        <p><strong>Scope Summary:</strong> {{ o.scope_summary or "Not parsed" }}</p>
+        <p><strong>Technical Requirements:</strong> {{ o.tech_requirements or "Not parsed" }}</p>
+        {% if o.status in ["Lost", "No-Go"] %}
+          <div class="alert alert-warning">
+            <strong>{{ o.status }} Reason(s):</strong>
+            {% set reasons = o.status_reason | from_json %}
+            <ul>
+              {% for reason in reasons.selected %}
+                <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+            <p><strong>Notes:</strong> {{ o.status_notes or "None" }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <a href="{{ url_for('generate_vol1', opp_id=o.id) }}" class="btn btn-primary" aria-label="Generate Volume I for {{ o.title }}">Generate Vol I (Pricing)</a>
+      <a href="{{ url_for('generate_vol2', opp_id=o.id) }}" class="btn btn-primary" aria-label="Generate Volume II for {{ o.title }}">Generate Vol II (Technical)</a>
+      <form action="{{ url_for('submit_bid', opp_id=o.id) }}" method="post" class="d-inline">
+        <button type="submit" class="btn btn-success" aria-label="Submit bid for {{ o.title }}">Submit Bid</button>
+      </form>
+      <a href="{{ url_for('update_status', opp_id=o.id, status='Open') }}" class="btn btn-secondary" aria-label="Re-open {{ o.title }}">Re-Open</a>
+      <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#lostModal{{ o.id }}" aria-label="Mark {{ o.title }} as Lost">Mark Lost</button>
+      <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#nogoModal{{ o.id }}" aria-label="Mark {{ o.title }} as No-Go">Mark No-Go</button>
+      <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ o.id }}" aria-label="Delete {{ o.title }}">Delete Opportunity</button>
+      <!-- Placeholder for AI Bid Buddy -->
+      <button class="btn btn-info" disabled aria-label="AI Bid Buddy (coming soon)">AI Bid Buddy (Soon)</button>
+    </div>
+
+    <!-- Attachments -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Attachments</h5>
+        <ul class="list-group">
+          {% for att in attachments %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>
+                <a href="{{ url_for('attachment_download', att_id=att.id) }}" aria-label="Download {{ att.original_name }}">{{ att.original_name }}</a>
+                ({{ att.mime }}, {{ att.size }} bytes, {{ att.note or "No note" }})
+              </span>
+              <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteAttachmentModal{{ att.id }}" aria-label="Delete attachment {{ att.original_name }}">Delete</button>
+            </li>
+            <!-- Delete Attachment Modal -->
+            <div class="modal fade" id="deleteAttachmentModal{{ att.id }}" tabindex="-1" aria-labelledby="deleteAttachmentModalLabel{{ att.id }}" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title" id="deleteAttachmentModalLabel{{ att.id }}">Delete "{{ att.original_name }}"?</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <p>Are you sure you want to delete this attachment? This action cannot be undone.</p>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <a href="{{ url_for('attachment_delete', att_id=att.id) }}" class="btn btn-danger">Delete</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <li class="list-group-item">No attachments uploaded.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Upload New Attachment -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Add Attachment</h5>
+        <form action="{{ url_for('opportunity_attach', opp_id=o.id) }}" method="post" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label for="fileInput{{ o.id }}" class="form-label">Upload File</label>
+            <input type="file" name="file" id="fileInput{{ o.id }}" class="form-control" aria-describedby="fileHelp">
+            <div id="fileHelp" class="form-text">Supported formats: pdf, doc, docx, xls, xlsx, csv, txt, png, jpg, jpeg, gif</div>
+          </div>
+          <div class="mb-3">
+            <label for="noteInput{{ o.id }}" class="form-label">Note</label>
+            <input type="text" name="note" id="noteInput{{ o.id }}" class="form-control" placeholder="Optional note" aria-label="Note for attachment">
+          </div>
+          <button type="submit" class="btn btn-primary">Upload File</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Attach from URL -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Add Attachment from URL</h5>
+        <form action="{{ url_for('opportunity_attach_url', opp_id=o.id) }}" method="post">
+          <div class="mb-3">
+            <label for="urlInput{{ o.id }}" class="form-label">File URL</label>
+            <input type="url" name="url" id="urlInput{{ o.id }}" class="form-control" placeholder="https://example.com/file.pdf" aria-label="URL for attachment">
+          </div>
+          <div class="mb-3">
+            <label for="urlNoteInput{{ o.id }}" class="form-label">Note</label>
+            <input type="text" name="note" id="urlNoteInput{{ o.id }}" class="form-control" placeholder="Optional note" aria-label="Note for URL attachment">
+          </div>
+          <button type="submit" class="btn btn-primary">Attach from URL</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Lost Modal -->
+    <div class="modal fade" id="lostModal{{ o.id }}" tabindex="-1" aria-labelledby="lostModalLabel{{ o.id }}" aria-hidden="true">
+      <div class="modal-dialog">
+        <form class="modal-content" action="{{ url_for('status_update', opp_id=o.id) }}" method="post">
+          <div class="modal-header">
+            <h5 class="modal-title" id="lostModalLabel{{ o.id }}">Mark "{{ o.title }}" as Lost</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" name="status" value="Lost">
+            <p>Select reasons:</p>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Price uncompetitive" id="lostPrice{{ o.id }}">
+              <label class="form-check-label" for="lostPrice{{ o.id }}">Price uncompetitive</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Incumbent/competitor advantage" id="lostIncumbent{{ o.id }}">
+              <label class="form-check-label" for="lostIncumbent{{ o.id }}">Incumbent/competitor advantage</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Incomplete submission" id="lostIncomplete{{ o.id }}">
+              <label class="form-check-label" for="lostIncomplete{{ o.id }}">Incomplete submission</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Compliance gap" id="lostCompliance{{ o.id }}">
+              <label class="form-check-label" for="lostCompliance{{ o.id }}">Compliance gap</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Other" id="lostOther{{ o.id }}">
+              <label class="form-check-label" for="lostOther{{ o.id }}">Other</label>
+            </div>
+            <textarea class="form-control mt-2" name="notes" placeholder="Additional notes" aria-label="Additional notes for lost status"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-danger">Confirm Lost</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- No-Go Modal -->
+    <div class="modal fade" id="nogoModal{{ o.id }}" tabindex="-1" aria-labelledby="nogoModalLabel{{ o.id }}" aria-hidden="true">
+      <div class="modal-dialog">
+        <form class="modal-content" action="{{ url_for('status_update', opp_id=o.id) }}" method="post">
+          <div class="modal-header">
+            <h5 class="modal-title" id="nogoModalLabel{{ o.id }}">Mark "{{ o.title }}" as No-Go</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" name="status" value="No-Go">
+            <p>Select reasons:</p>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Too short turnaround" id="nogoTurnaround{{ o.id }}">
+              <label class="form-check-label" for="nogoTurnaround{{ o.id }}">Too short turnaround</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Missing license/registration" id="nogoLicense{{ o.id }}">
+              <label class="form-check-label" for="nogoLicense{{ o.id }}">Missing license/registration</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Missing bonds/insurance" id="nogoBonds{{ o.id }}">
+              <label class="form-check-label" for="nogoBonds{{ o.id }}">Missing bonds/insurance</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Out of scope" id="nogoScope{{ o.id }}">
+              <label class="form-check-label" for="nogoScope{{ o.id }}">Out of scope</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Resource conflict" id="nogoResource{{ o.id }}">
+              <label class="form-check-label" for="nogoResource{{ o.id }}">Resource conflict</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="reasons" value="Other" id="nogoOther{{ o.id }}">
+              <label class="form-check-label" for="nogoOther{{ o.id }}">Other</label>
+            </div>
+            <textarea class="form-control mt-2" name="notes" placeholder="Additional notes" aria-label="Additional notes for no-go status"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-warning">Confirm No-Go</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Opportunity Modal -->
+    <div class="modal fade" id="deleteModal{{ o.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ o.id }}" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="deleteModalLabel{{ o.id }}">Delete "{{ o.title }}"?</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p>Are you sure you want to delete this opportunity? This action cannot be undone.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <a href="{{ url_for('delete_opportunity', opp_id=o.id) }}" class="btn btn-danger">Delete</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endblock %}
+</body>
+</html>

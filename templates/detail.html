@@ -1,0 +1,84 @@
+<div class="modal-body">
+  <p class="text-muted mb-3">Select one or more reasons and add optional notes.</p>
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="row g-3">
+    <div class="col-md-6">
+      {% if status == "Lost" %}
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Price uncompetitive" id="lostPrice{{ opp_id }}" aria-label="Price uncompetitive reason">
+          <label class="form-check-label" for="lostPrice{{ opp_id }}">Price uncompetitive</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Incumbent/competitor advantage" id="lostIncumbent{{ opp_id }}" aria-label="Incumbent or competitor advantage reason">
+          <label class="form-check-label" for="lostIncumbent{{ opp_id }}">Incumbent/competitor advantage</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Incomplete submission" id="lostIncomplete{{ opp_id }}" aria-label="Incomplete submission reason">
+          <label class="form-check-label" for="lostIncomplete{{ opp_id }}">Incomplete submission</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Compliance gap" id="lostCompliance{{ opp_id }}" aria-label="Compliance gap reason">
+          <label class="form-check-label" for="lostCompliance{{ opp_id }}">Compliance gap</label>
+        </div>
+      {% else %}
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Too short turnaround" id="nogoTurnaround{{ opp_id }}" aria-label="Too short turnaround reason">
+          <label class="form-check-label" for="nogoTurnaround{{ opp_id }}">Too short turnaround</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Missing license/registration" id="nogoLicense{{ opp_id }}" aria-label="Missing license or registration reason">
+          <label class="form-check-label" for="nogoLicense{{ opp_id }}">Missing license/registration</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Missing bonds/insurance" id="nogoBonds{{ opp_id }}" aria-label="Missing bonds or insurance reason">
+          <label class="form-check-label" for="nogoBonds{{ opp_id }}">Missing bonds/insurance</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Out of scope" id="nogoScope{{ opp_id }}" aria-label="Out of scope reason">
+          <label class="form-check-label" for="nogoScope{{ opp_id }}">Out of scope</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="reasons" value="Resource conflict" id="nogoResource{{ opp_id }}" aria-label="Resource conflict reason">
+          <label class="form-check-label" for="nogoResource{{ opp_id }}">Resource conflict</label>
+        </div>
+      {% endif %}
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="reasons" value="Other" id="otherReason{{ opp_id }}" aria-label="Other reason">
+        <label class="form-check-label" for="otherReason{{ opp_id }}">Other (see notes)</label>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="mb-3">
+        <label for="notes{{ opp_id }}" class="form-label">Notes (optional)</label>
+        <textarea class="form-control" id="notes{{ opp_id }}" name="notes" rows="4" placeholder="e.g., Submit courtesy bid next time; team with local installer; license pending." aria-label="Additional notes for {{ status }} status"></textarea>
+      </div>
+      <!-- Placeholder for AI Suggestions -->
+      <div class="alert alert-info" role="alert">
+        <strong>AI Suggestions (Coming Soon):</strong> BidSense will recommend reasons based on opportunity analysis.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" aria-label="Cancel">Cancel</button>
+  <button type="submit" class="btn btn-{{ 'danger' if status == 'Lost' else 'warning' }}" id="submitBtn{{ opp_id }}" aria-label="Save {{ status }} status">Save</button>
+</div>
+
+<script>
+  // Client-side validation: require at least one reason or note
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('form');
+    const submitBtn = document.getElementById('submitBtn{{ opp_id }}');
+    const checkboxes = document.querySelectorAll('input[name="reasons"]');
+    const notes = document.getElementById('notes{{ opp_id }}');
+
+    form.addEventListener('submit', (e) => {
+      const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+      const hasNotes = notes.value.trim().length > 0;
+      if (!anyChecked && !hasNotes) {
+        e.preventDefault();
+        alert('Please select at least one reason or provide notes.');
+      }
+    });
+  });
+</script>

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+  <style>
+    .score-high { color: green; font-weight: bold; }
+    .score-medium { color: orange; font-weight: bold; }
+    .score-low { color: red; font-weight: bold; }
+    .table th.sortable { cursor: pointer; }
+    .table th.sortable:hover { background-color: #f1f1f1; }
+    .empty-state { padding: 2rem; text-align: center; color: #666; }
+  </style>
+  <h2 class="mb-4">BidSense Opportunities</h2>
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  <!-- Filters and Actions -->
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <form action="{{ url_for('fetch_new') }}" method="post">
+      <button type="submit" class="btn btn-primary" aria-label="Fetch new opportunities">Fetch New</button>
+    </form>
+    <a href="{{ url_for('upload_rfp') }}" class="btn btn-primary" aria-label="Upload RFP">Upload RFP</a>
+    <a href="{{ url_for('analytics') }}" class="btn btn-info" aria-label="View analytics dashboard">Analytics</a>
+    <a href="{{ url_for('toggle_mode') }}" class="btn btn-secondary" aria-label="Toggle mode">
+      {% if training_mode %} Switch to Live Mode {% else %} Switch to Training Mode {% endif %}
+    </a>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Show all opportunities">All</a>
+    <a href="{{ url_for('index', status='Open') }}" class="btn btn-outline-primary btn-sm" aria-label="Show open opportunities">Open</a>
+    <a href="{{ url_for('index', status='Submitted') }}" class="btn btn-outline-success btn-sm" aria-label="Show submitted opportunities">Submitted</a>
+    <a href="{{ url_for('index', status='Lost') }}" class="btn btn-outline-danger btn-sm" aria-label="Show lost opportunities">Lost</a>
+    <a href="{{ url_for('index', status='No-Go') }}" class="btn btn-outline-warning btn-sm" aria-label="Show no-go opportunities">No-Go</a>
+  </div>
+  <!-- Opportunities Table -->
+  <div class="table-responsive">
+    <table class="table table-striped table-bordered">
+      <thead>
+        <tr>
+          <th scope="col" class="sortable" data-sort="title">Title</th>
+          <th scope="col">Agency</th>
+          <th scope="col" class="sortable" data-sort="due_date">Due Date</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="sortable" data-sort="score">Score</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in opportunities %}
+        <tr>
+          <td><a href="{{ url_for('opportunity_detail', opp_id=o.id) }}" aria-label="View {{ o.title }}">{{ o.title }}</a></td>
+          <td>{{ o.agency }}</td>
+          <td>{{ o.due_date or "N/A" }}</td>
+          <td>{{ o.status }}</td>
+          <td>
+            {% if o.score %}
+              <span class="{% if o.score > 80 %}score-high{% elif o.score > 60 %}score-medium{% else %}score-low{% endif %}">
+                {{ o.score }}
+              </span>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>
+            <div class="btn-group" role="group">
+              <a href="{{ url_for('generate_vol1', opp_id=o.id) }}" class="btn btn-sm btn-outline-primary" aria-label="Generate Volume I for {{ o.title }}">Vol I</a>
+              <a href="{{ url_for('generate_vol2', opp_id=o.id) }}" class="btn btn-sm btn-outline-primary" aria-label="Generate Volume II for {{ o.title }}">Vol II</a>
+              <form action="{{ url_for('submit_bid', opp_id=o.id) }}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-success" aria-label="Submit bid for {{ o.title }}">Submit</button>
+              </form>
+              <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#lostModal{{ o.id }}" aria-label="Mark {{ o.title }} as Lost">Lost</button>
+              <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#nogoModal{{ o.id }}" aria-label="Mark {{ o.title }} as No-Go">No-Go</button>
+              <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ o.id }}" aria-label="Delete {{ o.title }}">Delete</button>
+            </div>
+          </td>
+        </tr>
+        <!-- Lost Modal -->
+        <div class="modal fade" id="lostModal{{ o.id }}" tabindex="-1" aria-labelledby="lostModalLabel{{ o.id }}" aria-hidden="true">
+          <div class="modal-dialog">
+            <form class="modal-content" action="{{ url_for('status_update', opp_id=o.id) }}" method="post">
+              <div class="modal-header">
+                <h5 class="modal-title" id="lostModalLabel{{ o.id }}">Mark "{{ o.title }}" as Lost</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              {% with status="Lost", opp_id=o.id %}
+                {% include "reason_fields.html" %}
+              {% endwith %}
+            </form>
+          </div>
+        </div>
+        <!-- No-Go Modal -->
+        <div class="modal fade" id="nogoModal{{ o.id }}" tabindex="-1" aria-labelledby="nogoModalLabel{{ o.id }}" aria-hidden="true">
+          <div class="modal-dialog">
+            <form class="modal-content" action="{{ url_for('status_update', opp_id=o.id) }}" method="post">
+              <div class="modal-header">
+                <h5 class="modal-title" id="nogoModalLabel{{ o.id }}">Mark "{{ o.title }}" as No-Go</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              {% with status="No-Go", opp_id=o.id %}
+                {% include "reason_fields.html" %}
+              {% endwith %}
+            </form>
+          </div>
+        </div>
+        <!-- Delete Modal -->
+        <div class="modal fade" id="deleteModal{{ o.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ o.id }}" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel{{ o.id }}">Delete "{{ o.title }}"?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <p>Are you sure you want to delete this opportunity? This action cannot be undone.</p>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="{{ url_for('delete_opportunity', opp_id=o.id) }}" class="btn btn-danger">Delete</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">No opportunities found. Try fetching new ones or uploading an RFP.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <!-- Sorting Script -->
+  <script>
+    document.querySelectorAll('.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const sortBy = th.dataset.sort;
+        const url = new URL(window.location);
+        url.searchParams.set('sort_by', sortBy);
+        window.location = url;
+      });
+    });
+  </script>
+</div>
+{% endblock %}
